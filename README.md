@@ -176,4 +176,4 @@ http://192.168.56.12:30080/web/products → página de produtos [Rota protegida 
 
 ## 4.2 Front-end
 
-![Captura de tela do projeto](Diagrams/frontend-diagram.jpg)
+![Captura de tela do projeto](Diagrams/frontend-diagram.png)
