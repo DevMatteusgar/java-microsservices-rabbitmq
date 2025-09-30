@@ -167,3 +167,13 @@ http://192.168.56.12:30080/web/register → registro de usuário
 http://192.168.56.12:30080/web/login → login de usuário
 
 http://192.168.56.12:30080/web/products → página de produtos [Rota protegida por autenticação]
+
+# 4.0 Diagramas back-end e front-end
+
+## 4.1 Back-end
+
+![Captura de tela do projeto](Diagrams/backend-diagram.jpg)
+
+## 4.2 Front-end
+
+![Captura de tela do projeto](Diagrams/frontend-diagram.jpg)
