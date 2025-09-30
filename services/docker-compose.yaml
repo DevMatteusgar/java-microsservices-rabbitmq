@@ -1,0 +1,168 @@
+version: '3.8'
+
+networks:
+  boxsystem-net:
+    driver: bridge
+
+services:
+  # Serviço PostgreSQL para o Auth Service
+  postgres:
+    image: postgres:16
+    container_name: auth-db-postgres
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: auth_pass
+    ports:
+      - "5432:5432" # host:container
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - boxsystem-net
+    restart: always # Boa prática para bancos de dados
+
+  # Serviço PostgreSQL para o Product Service
+  products-postgres:
+    image: postgres:16
+    container_name: product-db-postgres
+    environment:
+      POSTGRES_DB: product_db
+      POSTGRES_USER: product_user
+      POSTGRES_PASSWORD: product_pass
+    ports:
+      - "5434:5432" # host:container - Corrigido para evitar conflito de porta com 'postgres'
+    volumes:
+      - product_postgres_data:/var/lib/postgresql/data
+    networks:
+      - boxsystem-net
+    restart: always # Boa prática para bancos de dados
+
+  # Serviço PostgreSQL para o User Service
+  user-postgres:
+    image: postgres:16
+    container_name: user-db-postgres
+    environment:
+      POSTGRES_DB: user_db
+      POSTGRES_USER: user_user
+      POSTGRES_PASSWORD: user_pass
+    ports:
+      - "5433:5432" # host:container (dentro do Docker continua 5432)
+    volumes:
+      - user_postgres_data:/var/lib/postgresql/data
+    networks:
+      - boxsystem-net
+    restart: always # Boa prática para bancos de dados
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin
+    networks:
+      - boxsystem-net
+    restart: always
+
+  auth-service:
+    build: ./auth-service
+    container_name: auth-service
+    ports:
+      - "8081:8080"
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/auth_db
+      DATABASE_USER: auth_user
+      DATABASE_PASSWORD: auth_pass
+      JWT_SECRET: minhachavesupersecretaasuperseguraa1234567890abcdefghijklmn
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: admin
+      RABBITMQ_PASS: admin
+      RABBITMQ_EXCHANGE: user.exchange
+      RABBITMQ_QUEUE: user.queue # Adicionado para consistência
+      RABBITMQ_ROUTING_KEY: user.* # Adicionado para consistência
+    networks:
+      - boxsystem-net
+    depends_on:
+      - postgres
+      - rabbitmq
+    restart: always
+
+  product-service:
+    build: ./product-service
+    container_name: product-service
+    ports:
+      - "8083:8080"
+    environment:
+      DATABASE_URL: jdbc:postgresql://products-postgres:5432/product_db # Corrigido: apontando para 'products-postgres'
+      DATABASE_USER: product_user
+      DATABASE_PASSWORD: product_pass
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: admin
+      RABBITMQ_PASS: admin
+      RABBITMQ_EXCHANGE: user.exchange
+      RABBITMQ_QUEUE: user.queue.product
+      RABBITMQ_ROUTING_KEY: user.*
+    networks:
+      - boxsystem-net
+    depends_on:
+      - products-postgres # Depende do seu próprio banco de dados
+      - rabbitmq
+    restart: always
+
+  user-service: # Indentação corrigida
+    build: ./user-service
+    container_name: user-service
+    ports:
+      - "8082:8080"
+    environment:
+      DATABASE_URL: jdbc:postgresql://user-postgres:5432/user_db
+      DATABASE_USER: user_user
+      DATABASE_PASSWORD: user_pass
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: admin
+      RABBITMQ_PASS: admin
+      RABBITMQ_EXCHANGE: user.exchange
+      RABBITMQ_QUEUE: user.queue.user
+      RABBITMQ_ROUTING_KEY: user.*
+    networks:
+      - boxsystem-net
+    depends_on:
+      - user-postgres
+      - rabbitmq
+    restart: always
+
+  gateway:
+    build: ./gateway
+    container_name: gateway
+    ports:
+      - "8080:8080"
+    environment:
+      JWT_SECRET: minhachavesupersecretaasuperseguraa1234567890abcdefghijklmn
+    networks:
+      - boxsystem-net
+    depends_on:
+      - auth-service
+      - user-service # Adicionei dependência do user-service, pois é comum gateways precisarem de serviços de usuário
+      - product-service # Adicionei dependência do product-service
+    restart: always
+
+  web-app:
+    build: ./web-app/user-interface
+    container_name: web-app
+    ports:
+      - "4200:80"
+    networks:
+      - boxsystem-net
+    restart: always
+    depends_on:
+      - gateway
+
+volumes:
+  postgres_data:
+  user_postgres_data:
+  product_postgres_data:

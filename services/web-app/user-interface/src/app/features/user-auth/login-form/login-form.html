@@ -1,0 +1,33 @@
+<div class="container">
+  <h2>Login de Usuário</h2>
+
+  <!-- Formulário ligado ao FormGroup -->
+  <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+
+    <!-- Campo Username -->
+    <div>
+      <label>Username:</label>
+      <input type="text" formControlName="username" />
+      <small *ngIf="loginForm.get('username')?.invalid && loginForm.get('username')?.touched">
+        Mínimo 4 caracteres.
+      </small>
+    </div>
+
+    <!-- Campo Senha -->
+    <div>
+      <label>Senha:</label>
+      <input type="password" formControlName="password" />
+      <small *ngIf="loginForm.get('password')?.invalid && loginForm.get('password')?.touched">
+        Mínimo 6 caracteres.
+      </small>
+    </div>
+
+    <!-- Botão de envio -->
+    <button type="submit" [disabled]="loginForm.invalid">Login</button>
+  </form>
+
+  <!-- Mensagens de feedback -->
+  <p *ngIf="successMessage" class="success">{{ successMessage }}</p>
+  <p *ngIf="errorMessage" class="error">{{ errorMessage }}</p>
+</div>
+
